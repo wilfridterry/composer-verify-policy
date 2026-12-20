@@ -1,0 +1,74 @@
+{
+    "name": "wilfridterry/composer-verify-policy",
+    "description": "Verification policies for Composer: require that your dependencies were signed and built by the source you expect.",
+    "type": "composer-plugin",
+    "license": "MIT",
+    "keywords": [
+        "composer",
+        "composer-plugin",
+        "supply-chain",
+        "security",
+        "sigstore",
+        "attestation",
+        "provenance",
+        "slsa"
+    ],
+    "authors": [
+        {
+            "name": "Stanislav Zalevschi"
+        }
+    ],
+    "homepage": "https://github.com/wilfridterry/composer-verify-policy",
+    "support": {
+        "issues": "https://github.com/wilfridterry/composer-verify-policy/issues",
+        "source": "https://github.com/wilfridterry/composer-verify-policy",
+        "security": "https://github.com/wilfridterry/composer-verify-policy/security/policy"
+    },
+    "require": {
+        "php": ">=8.3",
+        "composer-plugin-api": "^2.3"
+    },
+    "require-dev": {
+        "composer/composer": "^2.3",
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "WilfridTerry\\VerifyPolicy\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WilfridTerry\\VerifyPolicy\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "class": "WilfridTerry\\VerifyPolicy\\Plugin"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "cs": "php-cs-fixer check --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "ci": [
+            "@composer validate --strict",
+            "@cs",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "scripts-descriptions": {
+        "test": "Run the PHPUnit test suite.",
+        "analyse": "Run PHPStan static analysis.",
+        "cs": "Check coding style (PER-CS 2.0).",
+        "cs:fix": "Fix coding style.",
+        "ci": "Run every check that CI runs."
+    }
+}

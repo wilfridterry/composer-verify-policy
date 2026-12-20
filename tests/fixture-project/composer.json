@@ -1,0 +1,24 @@
+{
+    "name": "example/fixture-project",
+    "description": "Fixture project for trying out composer-verify-policy.",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "require": {
+        "psr/log": "^3.0",
+        "wilfridterry/composer-verify-policy": "*@dev"
+    },
+    "config": {
+        "allow-plugins": {
+            "wilfridterry/composer-verify-policy": true
+        }
+    }
+}
