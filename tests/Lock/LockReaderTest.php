@@ -11,10 +11,12 @@ use WilfridTerry\VerifyPolicy\Lock\Dist;
 use WilfridTerry\VerifyPolicy\Lock\InvalidLockFile;
 use WilfridTerry\VerifyPolicy\Lock\LockedPackage;
 use WilfridTerry\VerifyPolicy\Lock\LockReader;
+use WilfridTerry\VerifyPolicy\Lock\Source;
 
 #[CoversClass(LockReader::class)]
 #[CoversClass(LockedPackage::class)]
 #[CoversClass(Dist::class)]
+#[CoversClass(Source::class)]
 #[CoversClass(InvalidLockFile::class)]
 final class LockReaderTest extends TestCase
 {
@@ -22,22 +24,24 @@ final class LockReaderTest extends TestCase
 
     public function testReadsFixtureLockFile(): void
     {
-        $packages = (new LockReader())->readFile(self::FIXTURE_LOCK);
+        $packages = [];
+        foreach ((new LockReader())->readFile(self::FIXTURE_LOCK) as $package) {
+            $packages[$package->name] = $package;
+        }
 
-        self::assertSame(
-            ['psr/log', 'wilfridterry/composer-verify-policy'],
-            array_map(static fn(LockedPackage $p): string => $p->name, $packages),
-        );
+        self::assertArrayHasKey('psr/log', $packages);
+        self::assertArrayHasKey('wilfridterry/composer-verify-policy', $packages);
 
-        [$log, $plugin] = $packages;
-
+        $log = $packages['psr/log'];
         self::assertSame('3.0.2', $log->version);
         self::assertFalse($log->dev);
+        self::assertEquals(new Source('git', 'https://github.com/php-fig/log.git', 'f16e1d5863e37f8d8c2a01719f5b34baa2b714d3'), $log->source);
         self::assertEquals(
             new Dist('zip', 'https://api.github.com/repos/php-fig/log/zipball/f16e1d5863e37f8d8c2a01719f5b34baa2b714d3', null),
             $log->dist,
         );
 
+        $plugin = $packages['wilfridterry/composer-verify-policy'];
         self::assertNotNull($plugin->dist);
         self::assertSame('path', $plugin->dist->type);
         self::assertSame('../..', $plugin->dist->url);
@@ -60,8 +64,8 @@ final class LockReaderTest extends TestCase
 
         self::assertEquals(
             [
-                new LockedPackage('acme/meta', '1.0.0', null, false),
-                new LockedPackage('acme/tool', '2.1.0', new Dist('zip', 'https://example.test/tool.zip', 'abc123'), true),
+                new LockedPackage('acme/meta', '1.0.0', null, null, false),
+                new LockedPackage('acme/tool', '2.1.0', null, new Dist('zip', 'https://example.test/tool.zip', 'abc123'), true),
             ],
             $packages,
         );

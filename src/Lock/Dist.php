@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace WilfridTerry\VerifyPolicy\Lock;
 
-final class Dist
+final readonly class Dist
 {
     public function __construct(
-        public readonly string $type,
-        public readonly string $url,
-        public readonly ?string $shasum,
+        public string $type,
+        public string $url,
+        public ?string $shasum,
     ) {}
 }

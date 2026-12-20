@@ -67,8 +67,25 @@ final class LockReader
         return new LockedPackage(
             name: self::requiredString($entry, 'name', $path),
             version: self::requiredString($entry, 'version', $path),
+            source: $this->source($entry['source'] ?? null, $path . '.source'),
             dist: $this->dist($entry['dist'] ?? null, $path . '.dist'),
             dev: $dev,
+        );
+    }
+
+    private function source(mixed $source, string $path): ?Source
+    {
+        if ($source === null) {
+            return null;
+        }
+        if (!\is_array($source)) {
+            throw InvalidLockFile::malformed(\sprintf('%s must be an object', $path));
+        }
+
+        return new Source(
+            type: self::requiredString($source, 'type', $path),
+            url: self::requiredString($source, 'url', $path),
+            reference: self::optionalString($source, 'reference'),
         );
     }
 
@@ -81,13 +98,21 @@ final class LockReader
             throw InvalidLockFile::malformed(\sprintf('%s must be an object', $path));
         }
 
-        $shasum = $dist['shasum'] ?? null;
-
         return new Dist(
             type: self::requiredString($dist, 'type', $path),
             url: self::requiredString($dist, 'url', $path),
-            shasum: \is_string($shasum) && $shasum !== '' ? $shasum : null,
+            shasum: self::optionalString($dist, 'shasum'),
         );
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private static function optionalString(array $data, string $key): ?string
+    {
+        $value = $data[$key] ?? null;
+
+        return \is_string($value) && $value !== '' ? $value : null;
     }
 
     /**

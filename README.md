@@ -6,7 +6,7 @@
 
 Verification policies for Composer: require that your dependencies were signed and built by the source you expect.
 
-> **Status: early development.** The plugin reads `composer.lock` and lists the artifacts that will be verified. Attestation verification and policies are not implemented yet. See the [roadmap](#roadmap).
+> **Status: early development.** The plugin verifies GitHub artifact attestations for the packages your policy lists. Policy rules beyond "signed by this workflow" are not implemented yet. See the [roadmap](#roadmap).
 
 ## Problem
 
@@ -38,25 +38,74 @@ composer config allow-plugins.wilfridterry/composer-verify-policy true
 
 ## Usage
 
+List the packages that must be attested, and the GitHub Actions workflow that must have signed them, in your project's `composer.json`:
+
+```json
+{
+    "extra": {
+        "verify-policy": {
+            "attestations": {
+                "vendor/package": {
+                    "workflow": ".github/workflows/release.yml"
+                }
+            }
+        }
+    }
+}
+```
+
+`repository` (`"owner/repo"`) is optional. By default it is taken from the package's source URL in `composer.lock`.
+
+Then run:
+
 ```bash
 composer verify-attestations           # all locked packages
 composer verify-attestations --no-dev  # skip require-dev packages
 ```
 
+For every listed package, the command:
+
+1. downloads the dist artifact recorded in `composer.lock` and computes its SHA-256 (and checks the lock's `shasum` when there is one);
+2. fetches the attestations for that digest from GitHub;
+3. verifies them with [thephpf/attestation](https://github.com/ThePHPF/attestation): Sigstore certificate chain, transparency log and SLSA provenance v1, signed by
+   - the workflow from the policy,
+   - on the **tag of the locked version** (`refs/tags/<version>`),
+   - from the **locked commit** (`source.reference`).
+
 ```
-+-----------+---------+-----------+--------------------------------------------------------+-------------+
-| Package   | Version | Dist type | Dist URL                                               | Dist shasum |
-+-----------+---------+-----------+--------------------------------------------------------+-------------+
-| psr/log   | 3.0.2   | zip       | https://api.github.com/repos/php-fig/log/zipball/f16e… | -           |
-+-----------+---------+-----------+--------------------------------------------------------+-------------+
++---------+---------+--------------------------------------------------+--------------+
+| Package | Version | Expected signer                                  | Result       |
++---------+---------+--------------------------------------------------+--------------+
+| php/pie | 1.2.0   | php/pie .github/workflows/build-phar.yml @ 1.2.0 | ✔ verified   |
+| psr/log | 3.0.2   | -                                                | not required |
++---------+---------+--------------------------------------------------+--------------+
+All 1 required package(s) verified.
 ```
 
-Packagist does not set a `shasum` for GitHub zipballs, so `composer.lock` alone cannot prove that an artifact is the one its maintainers published. Closing this gap is the purpose of this project.
+The command exits with `1` if any listed package is not verified: no attestation, a rejected attestation, or one that could not be checked. Packages outside the policy are not downloaded.
+
+### GitHub token
+
+The GitHub attestations API does not answer anonymous requests. The command uses Composer's GitHub token, or the `GITHUB_TOKEN` environment variable:
+
+```bash
+composer config --global github-oauth.github.com <token>
+# or, for example in GitHub Actions:
+GITHUB_TOKEN=${{ github.token }} composer verify-attestations
+```
+
+A token without extra scopes is enough for public repositories.
+
+### Known limitations
+
+- Packagist serves GitHub-generated zipballs as dist artifacts. Most maintainers attest the files their CI builds (for example a `.phar`), not these zipballs, so many packages will show "no attestation" until Packagist's own signatures are available.
+- thephpf/attestation queries `/orgs/<owner>/attestations`, so attestations of repositories owned by personal accounts may not be found yet.
+- thephpf/attestation depends on `composer/composer`, so installing this plugin also installs a copy of Composer and its dependencies into `vendor/`.
 
 ## Roadmap
 
 1. **Inventory** (done): read `composer.lock` and list the dist artifacts of every locked package.
-2. **Attestation verification**: download the artifacts, fetch their GitHub artifact attestations, and verify them with existing Sigstore libraries ([thephpf/attestation](https://packagist.org/packages/thephpf/attestation), [k2gl/sigstore-verify](https://packagist.org/packages/k2gl/sigstore-verify)) instead of new crypto code.
+2. **Attestation verification** (done for GitHub): download the artifacts, fetch their GitHub artifact attestations, and verify them with an existing Sigstore library ([thephpf/attestation](https://packagist.org/packages/thephpf/attestation)) instead of new crypto code. [k2gl/sigstore-verify](https://packagist.org/packages/k2gl/sigstore-verify) can be added behind the same interface.
 3. **Policies** on top of Composer's dependency policy framework (`config.policy`):
    - require a valid attestation for chosen packages or vendors;
    - require a specific signing identity (repository, CI workflow);
