@@ -21,7 +21,7 @@ The Packagist team lists these verification and selection policies in Composer a
 
 ## Requirements
 
-- PHP 8.3 or newer
+- PHP 8.3 or newer with the `openssl` extension
 - Composer 2.3 or newer
 
 ## Installation
